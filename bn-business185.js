@@ -94,10 +94,106 @@ const answer=E('p','','bn185status');answer.setAttribute('aria-live','polite');
 const generate=B('پاسخ هادی',async()=>{if(!q.value.trim())return;await work(async()=>{const r=await call('chat',{text:q.value.trim(),model:model.value});if(typeof r.answer!=='string')throw Error('پاسخ نامعتبر');return ()=>{answer.textContent=r.answer;modelInfo.textContent='مدل پاسخ‌دهنده: '+r.model;if(speechAuto.checked)void playVoice(r.answer)}})},'p');
 const copy=B('کپی پیش‌نویس',async()=>{if(!admin()||!answer.textContent)return;try{await navigator.clipboard.writeText(answer.textContent);toast('پیش‌نویس کپی شد')}catch{toast('کپی در دسترس نیست')}},'s');
 const speech=B('خواندن پاسخ با صدای هادی',()=>playVoice(answer.textContent),'s');
-const mic=B('🎙 گفتار فارسی',()=>{if(!admin()||micPending)return;if(!window.BanagarAmir?.isNative&&!window.BanagarDesktopVoice){toast('ورودی صوتی محلی در این مرورگر در دسترس نیست؛ پیام را تایپ کنید یا از اپ بومی استفاده کنید.');return}const s=session,who=U;micPending=true;mic.disabled=true;if(!listenOnce(t=>{if(U===who&&session===s&&admin())q.value=t},()=>{micPending=false;mic.disabled=false})){micPending=false;mic.disabled=false}},'s');
+const mic=B('🎙 گفتار فارسی',()=>{if(!admin()||micPending)return;if(!window.BanagarAmir?.isNative&&!window.BanagarDesktopVoice){void startLive();return}const s=session,who=U;micPending=true;mic.disabled=true;if(!listenOnce(t=>{if(U===who&&session===s&&admin())q.value=t},()=>{micPending=false;mic.disabled=false})){micPending=false;mic.disabled=false}},'s');
 const stopVoice=B('توقف صدا',()=>stopAudio(),'s');
 const sample=B('آزمون صدای فارسی',()=>playVoice('سلام، من هادی، دستیار هوشمند بناگر هستم. خوشحالم که در کنار شما هستم.'),'s');
 const chatRow=E('div',null,'bn185row');chatRow.append(generate,copy,speech,mic,stopVoice,sample);chat.append(E('h3','مکالمه با هادی | OpenJarvis'),E('p','زبان: فارسی ایران · گفتار داخلی هادی · ارسال متن فقط پس از تأیید شما','mu'),speechLabel,q,chatRow,answer);panel.append(chat);
+let live=null;
+const liveState=E('p','برای مکالمه زنده، پل خصوصی و موتور صوتی سازگار را بررسی کنید.','bn185status');
+liveState.setAttribute('role','status');
+const livePartial=E('p','','bn185status');livePartial.setAttribute('aria-live','polite');
+const liveCheck=B('بررسی موتور صوتی فارسی',async()=>{
+ if(!valid()||session.mode!=='loopback'){liveState.textContent='ابتدا اتصال خصوصی ویندوز را تأیید کنید.';return}
+ try{const r=await call('voice-status');liveState.textContent=r.streaming?'✓ تشخیص زنده فارسی و صدای محلی آماده‌اند.':'موتور صوتی قدیمی، خاموش یا ناسازگار است؛ نسخه خصوصی جدید لازم است.'}
+ catch{liveState.textContent='پل نصب‌شده هنوز از تشخیص زنده پشتیبانی نمی‌کند.'}
+},'s');
+const liveStart=B('🎙 شروع گفت‌وگوی زنده',()=>startLive(),'p');
+const liveStop=B('پایان گفت‌وگو',()=>stopLive('گفت‌وگو متوقف شد.'),'s');liveStop.disabled=true;
+function checkLive(r){if(live!==r||!valid(r.session)||CUR!=='business185'||document.hidden)throw Error('مکالمه متوقف شد.')}
+function stopLive(note='مکالمه متوقف شد.'){
+ const r=live;live=null;liveStart.disabled=false;liveStop.disabled=true;livePartial.textContent='';liveState.textContent=note;
+ if(!r)return;
+ r.cancel?.();stopAudio();
+ r.stream?.getTracks().forEach(t=>t.stop());
+ r.ctx?.close().catch(()=>{});
+ if(r.id&&valid(r.session))void call('listen-cancel',{id:r.id}).catch(()=>{});
+}
+function base64PCM(parts){
+ const length=parts.reduce((n,x)=>n+x.length,0),bytes=new Uint8Array(length*2),view=new DataView(bytes.buffer);
+ let i=0;for(const part of parts)for(const value of part)view.setInt16(2*i++,value,true);
+ let str='';for(const b of bytes)str+=String.fromCharCode(b);return btoa(str);
+}
+async function captureLive(r){
+ checkLive(r);const ctx=r.ctx;const start=await call('listen-start');r.id=start.id;
+ // A cancelled or locked session can no longer receive audio.
+ try{checkLive(r)}catch(e){if(valid(r.session))void call('listen-cancel',{id:start.id}).catch(()=>{});throw e}
+ const source=ctx.createMediaStreamSource(r.stream),node=ctx.createScriptProcessor(2048,1,1);
+ let parts=[],samples=0,queue=Promise.resolve(),queued=0,closed=false,heard=false,last=0,elapsed=0,carry=0,sum=0,count=0;
+ livePartial.textContent='';liveState.textContent='در حال گوش دادن به فارسی…';
+ const submit=()=>{
+  if(!samples)return;
+  const pcm=base64PCM(parts);parts=[];samples=0;queued++;
+  if(queued>8)throw Error('سرعت پردازش صدا کافی نیست؛ مکالمه را دوباره شروع کنید.');
+  queue=queue.then(async()=>{checkLive(r);const result=await call('listen-chunk',{id:r.id,pcm});checkLive(r);livePartial.textContent=result.text||'';queued--});
+  return queue;
+ };
+ try{
+  await new Promise((resolve,reject)=>{
+   function finish(err){if(closed)return;closed=true;node.onaudioprocess=null;r.cancel=null;err?reject(err):resolve()}
+   r.cancel=()=>finish(Error('مکالمه متوقف شد.'));
+   node.onaudioprocess=e=>{
+    if(closed)return;
+    try{
+     checkLive(r);
+     const input=e.inputBuffer.getChannelData(0),out=[];
+     let energy=0;
+     for(const v of input){
+      energy+=v*v;sum+=v;count++;carry+=16000;
+      if(carry>=ctx.sampleRate){out.push(Math.round(32767*Math.max(-1,Math.min(1,sum/count))));carry-=ctx.sampleRate;sum=0;count=0}
+     }
+     if(Math.sqrt(energy/input.length)>.014){heard=true;last=elapsed}
+     elapsed+=input.length/ctx.sampleRate;
+     parts.push(Int16Array.from(out));samples+=out.length;
+     if(samples>=3200)submit()?.catch(finish);
+     if((heard&&elapsed-last>.65)||elapsed>22)finish();
+    }catch(err){finish(err)}
+   };
+   source.connect(node);node.connect(ctx.destination);
+  });
+  const result=submit();if(result)await result;else await queue;
+  checkLive(r);const final=await call('listen-finish',{id:r.id});r.id=null;checkLive(r);
+  return String(final.text||'').trim();
+ }finally{node.onaudioprocess=null;source.disconnect();node.disconnect();r.cancel=null}
+}
+async function startLive(){
+ if(live||!valid()||session.mode!=='loopback'||!readyModel||workspace()!=='main'){liveState.textContent='ابتدا اتصال OpenJarvis را در همین رایانه تأیید کنید.';return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext){liveState.textContent='این مرورگر میکروفون محلی را پشتیبانی نمی‌کند.';return}
+ if(!confirm('میکروفون برای گفت‌وگوی پیوسته فارسی فعال شود؟ صدا فقط به موتور محلی همین رایانه ارسال می‌شود. برای توقف، پایان گفت‌وگو را بزنید.'))return;
+ const r=live={session,ctx:null,stream:null,id:null,cancel:null,history:[]};liveStart.disabled=true;liveStop.disabled=false;
+ try{
+  r.ctx=new AudioContext();await r.ctx.resume();checkLive(r);if(r.ctx.sampleRate<16000)throw Error('نرخ نمونه‌برداری میکروفون مناسب نیست.');
+  const capabilities=await call('voice-status');checkLive(r);
+  if(!capabilities.streaming||!capabilities.recognition||!capabilities.speech)throw Error('موتور صوتی سازگار با مکالمه زنده نصب یا اجرا نشده است.');
+  r.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  if(live!==r){r.stream.getTracks().forEach(t=>t.stop());return}
+  checkLive(r);
+  while(live===r){
+   const text=await captureLive(r);checkLive(r);if(!text)continue;
+   q.value=text;liveState.textContent='جارویس در حال پاسخ دادن…';
+   const result=await call('chat',{text,model:model.value,live:true,history:r.history});checkLive(r);
+   if(typeof result.answer!=='string'||!result.answer.trim())throw Error('پاسخ معتبر نیست.');r.history=[...r.history,{role:'user',content:text.slice(0,1000)},{role:'assistant',content:result.answer.slice(0,1000)}].slice(-6);
+   answer.textContent=result.answer;modelInfo.textContent='مدل پاسخ‌دهنده: '+result.model;
+   if(speechAuto.checked){liveState.textContent='پاسخ صوتی هادی…';await playVoice(result.answer);checkLive(r)}
+  }
+ }catch(e){if(live===r)stopLive(e.name==='NotAllowedError'?'دسترسی میکروفون را در مرورگر تأیید کنید.':e.message||'مکالمه ناموفق بود.')}
+}
+window.addEventListener('pagehide',()=>stopLive());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&live)stopLive()});
+const livePanel=E('section',null,'bn185panel'),liveRow=E('div',null,'bn185row');
+liveRow.append(liveCheck,liveStart,liveStop);
+livePanel.append(E('h3','مکالمه پیوسته فارسی | آزمایشی'),E('p','تشخیص کلمات هم‌زمان با صحبت؛ پاسخ پس از پایان جمله. فقط روی ویندوز با پل خصوصی سازگار.','mu'),liveRow,liveState,livePartial);
+panel.append(livePanel);
+
 const crm=E('section',null,'bn185panel'),crmTitle=E('h3','CRM واتساپ | '+brand()),crmStatus=E('p','اتصال رسمی WACRM هنوز تأیید نشده است.','mu'),list=E('div',null,'bn185list');
 let dashboard='',next='',listOp='',listBody={};
 const loadList=(op,body={},append=false)=>work(async()=>{const r=await call(op,body);if(!Array.isArray(r.items))throw Error('فهرست نامعتبر');return ()=>{if(!append)list.replaceChildren();listOp=op;listBody=body;next=r.next||'';for(const item of r.items){if(op==='conversations'){const btn=B([item.name||item.phone||'گفتگو',item.status].filter(Boolean).join(' · '),()=>loadList('messages',{id:item.id}),'bn185item');list.append(btn)}else if(op==='messages'){list.append(E('div',[(item.direction==='inbound'?'دریافتی':'ارسالی'),item.text||'['+(item.type||'پیام')+']',item.status].filter(Boolean).join('\n'),'bn185item'))}else list.append(E('div',[item.name||'بدون نام',item.phone,item.company].filter(Boolean).join(' · '),'bn185item'))}if(!list.childElementCount)list.append(E('p','موردی برای نمایش نیست.','mu'));more.hidden=!next}});
@@ -113,7 +209,7 @@ const instructions=[['۱. اتصال و اپراتورها','در تنظیمات
 for(const [heading,body] of instructions){const d=E('details');d.append(E('summary',heading),E('p',body));help.append(d)}
 const shortcuts=E('div',null,'bn185row');for(const [id,label] of [['vault','کتابخانه اسناد'],['sales','فروش و پیش‌فاکتور'],['promo36026','بازاریابی ۳۶۰'],['ws12','برندها']])shortcuts.append(B(label,()=>{if(route(id))go(id)},'s'));help.append(shortcuts);wa.append(help);
 const business=E('section',null,'bn185panel');business.append(E('h3','مدیریت برند و گردش کار'),E('p','فضای کاری هر برند نسخه و اطلاعات مستقل دارد؛ داده جاری را پاک نکنید.'),B('کسب‌وکارها / برند مستقل',()=>{if(route('ws12'))go('ws12')},'s'),B('بازاریابی ۳۶۰ درجه',()=>{if(route('promo36026'))go('promo36026')},'s'),B('پشتیبان‌گیری',()=>{if(route('bkp'))go('bkp')},'s'));panel.append(business);
-function clear(show){seq++;stopAudio();if(micPending)try{RC?.abort()}catch{};micPending=false;mic.disabled=false;session=null;readyModel=false;announce();model.replaceChildren(opt('auto','خودکار · مدل مناسب نصب‌شده'));modelInfo.textContent='ابتدا اتصال را تأیید کنید.';waPrompt.value='';waAnswer.textContent='';waState.textContent='اتصال خصوصی برقرار نیست.';dashboard='';next='';listOp='';key.value='';q.value='';answer.textContent='';list.replaceChildren();more.hidden=true;openCRM.disabled=true;crmStatus.textContent='اتصال رسمی WACRM هنوز تأیید نشده است.';if(show)status.textContent='اتصال قطع شد.'}
+function clear(show){stopLive();seq++;stopAudio();if(micPending)try{RC?.abort()}catch{};micPending=false;mic.disabled=false;session=null;readyModel=false;announce();model.replaceChildren(opt('auto','خودکار · مدل مناسب نصب‌شده'));modelInfo.textContent='ابتدا اتصال را تأیید کنید.';waPrompt.value='';waAnswer.textContent='';waState.textContent='اتصال خصوصی برقرار نیست.';dashboard='';next='';listOp='';key.value='';q.value='';answer.textContent='';list.replaceChildren();more.hidden=true;openCRM.disabled=true;crmStatus.textContent='اتصال رسمی WACRM هنوز تأیید نشده است.';if(show)status.textContent='اتصال قطع شد.'}
 function valid(s=session){return !!s&&s===session&&admin()&&s.workspace===workspace()&&s.who===U&&s.data===D}
 async function call(op,body={}){
  const s=session;if(!valid(s))throw Error('ابتدا اتصال خصوصی را برقرار کنید.');
@@ -159,7 +255,7 @@ function sync(){if(!U){clear(false);signature='';squad.hidden=true;expanded=fals
  allWrap.replaceChildren();const grid=E('div',null,'bn185grid');rest.forEach(([id,label],i)=>grid.append(tile(id,String(label),typeof MM==='object'?MM[id]?.ic:'grid',i)));allWrap.append(grid);if(admin())allWrap.append(legacy);moreModules.hidden=!rest.length&&!admin();
  title.textContent='هادی و جارویس | '+brand();crmTitle.textContent='CRM واتساپ | '+brand();nativeConnect.hidden=!window.BanagarHadi?.isNative||workspace()!=='main';
 }
-const oldGo=go;go=function(){const r=oldGo.apply(this,arguments);sync();return r};
+const oldGo=go;go=function(){const r=oldGo.apply(this,arguments);if(CUR!=='business185'&&live)stopLive();sync();return r};
 const oldRender=render;render=function(){const r=oldRender.apply(this,arguments);sync();return r};
 const oldLock=lockUI;lockUI=function(){clear(false);signature='';currentUser=currentData=null;return oldLock.apply(this,arguments)};
 sync();
