@@ -811,7 +811,7 @@
   "web": {
     "version": "18.6.4",
     "channel": "pwa",
-    "releaseApproved": false,
+    "releaseApproved": true,
     "nativeReleaseApproved": false
   }
 }
