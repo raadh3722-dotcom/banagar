@@ -1,14 +1,13 @@
 {
-  "version": "18.6.1",
+  "version": "18.6.2",
   "date": "1405/10/05",
   "notes": [
-    "دسترسی مستقیم مدیر ویندوز به پل خصوصی، بررسی شبکه و کد جفت‌سازی؛ نشان هویت را روی گوشی تأیید کنید.",
-    "راهنمای راه‌اندازی ویندوز، تشخیص کلید یا سرویس نامعتبر، بررسی مجدد بدون ورود کلید و حفظ متن هنگام اتصال."
+    "نسخه آزمایشی مکالمه پیوسته فارسی روی ویندوز، تشخیص متن هنگام صحبت و توقف امن میکروفون؛ نصب پل سازگار و آزمون دستگاه لازم است."
   ],
   "files": [
     {
       "p": "index.html",
-      "h": "b1fd602ec53b99f0cc8414329c06eecea99580495a9d70229c645930e67e2aa7"
+      "h": "ab4ce3b8ef861f54314d2dbc102f394148adcc3cf08e1f2b029e4debccc312e1"
     },
     {
       "p": "manifest.json",
@@ -64,7 +63,7 @@
     },
     {
       "p": "bn-business185.js",
-      "h": "0305023469a9b723990c12eb49b17e8d3f4cf055682e9ee8897c804147952eb7"
+      "h": "af8a34d2feace4a92449b3bc0f92accc6e6303fa370c21e0f8212386c4243b13"
     },
     {
       "p": "bn-office186.js",
@@ -72,8 +71,8 @@
     }
   ],
   "android": {
-    "version": "18.6.1",
-    "versionCode": 18601,
+    "version": "18.6.2",
+    "versionCode": 18602,
     "stablePackage": "ir.banagar.automation",
     "qaPackage": "ir.banagar.automation.qa",
     "releaseApproved": false,
@@ -82,7 +81,7 @@
     "oldVoicePackage": "ir.banagar.voice"
   },
   "windows": {
-    "version": "18.6.1",
+    "version": "18.6.2",
     "appId": "ir.banagar.automation.windows",
     "platform": "win-x64",
     "releaseApproved": false,
@@ -91,6 +90,18 @@
     "updateMode": "pinned-authenticode-and-sha256-gated"
   },
   "releaseHistory": [
+    {
+      "version": "18.6.2",
+      "title": "مکالمه زنده هادی و جارویس (آزمایشی)",
+      "changes": [
+        {
+          "title": "تشخیص گفتار فارسی حین صحبت",
+          "route": "business185",
+          "path": "هادی و جارویس ← مکالمه پیوسته فارسی",
+          "detail": "نسخه آزمایشی مکالمه پیوسته فارسی روی ویندوز، تشخیص متن هنگام صحبت و توقف امن میکروفون؛ نصب پل سازگار و آزمون دستگاه لازم است."
+        }
+      ]
+    },
     {
       "version": "18.6.1",
       "title": "اصلاح پل خصوصی جارویس و کتابخانه شبکه",
