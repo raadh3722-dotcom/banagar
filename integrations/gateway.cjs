@@ -45,7 +45,7 @@ function createGateway(load=services.settings,{gateway=new lan.Gateway(),library
     const r=await gateway.start(root,body.host,0,allow?async text=>services.jarvisChat(await load(),text):null,allow?async(w,op,b)=>{
      if(w!=='main'||!['status','chat'].includes(op))throw Error('read-only Jarvis');
      const settings=await load();services.requireWorkspace(settings,w);
-     if(op==='chat')return services.jarvisChat(settings,b.text,b.model||'auto');
+     if(op==='chat')return services.jarvisChat(settings,b.text,b.model||'auto',b.live===true,b.live===true?(b.history??[]):[]);
      let jarvis;try{jarvis=await services.jarvisStatus(settings)}catch{jarvis={ok:false}}
      return {ok:true,workspace:w,jarvis,crm:{ok:false}};
     }:null);
