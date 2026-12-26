@@ -29,6 +29,8 @@ const server=http.createServer((req,res)=>{
  });
  await p.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
  await p.evaluate(()=>{U={u:'voice-fixture',n:'آزمون',role:'admin',pg:[]};$('lock').hidden=true;$('app').hidden=false;go('business185')});
+ assert.equal(await p.locator('#bnFloat162').count(),0);assert.equal(await p.locator('#bnHadiFloat1863').count(),1);
+ await p.setViewportSize({width:390,height:844});
  await p.locator('#bn185Key').fill('x'.repeat(64));
  await p.getByRole('button',{name:'بررسی و اتصال',exact:true}).click();
  await p.waitForFunction(()=>window.BanagarBusiness185.ready());
