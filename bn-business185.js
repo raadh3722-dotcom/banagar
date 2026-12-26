@@ -276,7 +276,7 @@ const handle=B('🎙 هادی',()=>{if(dragged)return;floatBody.hidden=!floatBod
 handle.setAttribute('aria-label','دستیار شناور هادی');handle.setAttribute('aria-expanded','false');
 const floatBody=E('div');floatBody.hidden=true;const floatState=E('p','','bn185status'),floatPartial=E('p'),floatAnswer=E('p'),floatInput=E('textarea');floatInput.rows=2;floatInput.maxLength=3500;floatInput.placeholder='سؤال یا درخواست پیش‌نویس';floatInput.setAttribute('aria-label','پیام دستیار شناور');
 floatState.setAttribute('role','status');floatAnswer.setAttribute('aria-live','polite');
-const floatConnect=B('تنظیم و اتصال',()=>go('business185'),'s'),floatStart=B('شروع گفت‌وگو',()=>startLive(),'p'),floatStop=B('توقف',()=>stopLive(),'s');
+const floatConnect=B('تنظیم و اتصال',()=>go('business185'),'s'),floatStart=B('شروع گفت‌وگو',()=>startLive(),'p'),floatStop=B('توقف',()=>stopLive('گفت‌وگو متوقف شد.'),'s');
 const floatSend=B('ارسال متن',async()=>{
  if(!valid()||!readyModel||live||!floatInput.value.trim())return;
  const text=floatInput.value.trim();q.value=text;
