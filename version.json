@@ -1,13 +1,14 @@
 {
-  "version": "18.6.2",
+  "version": "18.6.3",
   "date": "1405/10/05",
   "notes": [
-    "نسخه آزمایشی مکالمه پیوسته فارسی روی ویندوز، تشخیص متن هنگام صحبت و توقف امن میکروفون؛ نصب پل سازگار و آزمون دستگاه لازم است."
+    "دستیار مشترک، ورودی متن و صوت، شروع و توقف، نمایش وضعیت و ادامه مکالمه هنگام جابه‌جایی؛ توقف در قفل یا مخفی‌شدن برنامه.",
+    "پل جدید از موتور قدیمی /listen و موتور پیوسته پشتیبانی می‌کند. در صورت پل قدیمی، راهنمای به‌روزرسانی خصوصی نمایش داده می‌شود. نصب روی دستگاه و تست واقعی هنوز لازم است."
   ],
   "files": [
     {
       "p": "index.html",
-      "h": "ab4ce3b8ef861f54314d2dbc102f394148adcc3cf08e1f2b029e4debccc312e1"
+      "h": "58da2474bf7b8a9a0b47a0008ac5d7416488c34765e8ea2f487d9da214bc6754"
     },
     {
       "p": "manifest.json",
@@ -63,7 +64,7 @@
     },
     {
       "p": "bn-business185.js",
-      "h": "af8a34d2feace4a92449b3bc0f92accc6e6303fa370c21e0f8212386c4243b13"
+      "h": "3c65cc1fa4a2a67e2ea5839b3b67523ab77dcc5857c8117e6d07e8f70d4bbace"
     },
     {
       "p": "bn-office186.js",
@@ -71,8 +72,8 @@
     }
   ],
   "android": {
-    "version": "18.6.2",
-    "versionCode": 18602,
+    "version": "18.6.3",
+    "versionCode": 18603,
     "stablePackage": "ir.banagar.automation",
     "qaPackage": "ir.banagar.automation.qa",
     "releaseApproved": false,
@@ -81,7 +82,7 @@
     "oldVoicePackage": "ir.banagar.voice"
   },
   "windows": {
-    "version": "18.6.2",
+    "version": "18.6.3",
     "appId": "ir.banagar.automation.windows",
     "platform": "win-x64",
     "releaseApproved": false,
@@ -90,6 +91,24 @@
     "updateMode": "pinned-authenticode-and-sha256-gated"
   },
   "releaseHistory": [
+    {
+      "version": "18.6.3",
+      "title": "هادی و جارویس شناور (آزمایشی)",
+      "changes": [
+        {
+          "title": "دستیار شناور فارسی",
+          "route": "business185",
+          "path": "همه صفحات مجاز ← هادی",
+          "detail": "دستیار مشترک، ورودی متن و صوت، شروع و توقف، نمایش وضعیت و ادامه مکالمه هنگام جابه‌جایی؛ توقف در قفل یا مخفی‌شدن برنامه."
+        },
+        {
+          "title": "سازگاری موتور صوتی و تشخیص HTTP 400",
+          "route": "business185",
+          "path": "هادی و جارویس ← بررسی موتور صوتی",
+          "detail": "پل جدید از موتور قدیمی /listen و موتور پیوسته پشتیبانی می‌کند. در صورت پل قدیمی، راهنمای به‌روزرسانی خصوصی نمایش داده می‌شود. نصب روی دستگاه و تست واقعی هنوز لازم است."
+        }
+      ]
+    },
     {
       "version": "18.6.2",
       "title": "مکالمه زنده هادی و جارویس (آزمایشی)",

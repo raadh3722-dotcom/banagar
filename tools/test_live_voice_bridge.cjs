@@ -15,10 +15,10 @@ const fixture=http.createServer(async(req,res)=>{
  const cfg={workspace:'main'};
  assert.equal((await business(cfg,'main','voice-status')).streaming,true);
  assert.equal((await business(cfg,'main','listen-start')).id,id);
- assert.equal((await business(cfg,'main','listen-chunk',{id,pcm:'AAAA'})).text,'سلام');
+ assert.equal((await business(cfg,'main','listen-chunk',{id,pcm:'AAA='})).text,'سلام');
  await assert.rejects(business(cfg,'main','listen-chunk',{id,pcm:'x'.repeat(16001)}));
  await assert.rejects(business(cfg,'wrong','listen-start'));
  await business(cfg,'main','listen-finish',{id});
- assert.deepEqual(calls,['/voice-health','/listen/start','/listen/chunk','/listen/finish']);
+ assert.deepEqual(calls,['/voice-health','/voice-health','/listen/start','/listen/chunk','/listen/finish']);
  console.log('PASS: scoped business bridge, loopback and size limits (mock voice service)');
  }finally{fixture.close()}})().catch(e=>{console.error(e);process.exitCode=1});
